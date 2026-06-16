@@ -1,0 +1,260 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zeiterfassung & Abrechnung</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="layout">
+    <nav class="sidebar">
+        <div class="sidebar-brand">&#9200; Zeiterfassung</div>
+        <ul>
+            <li class="active" data-section="time">&#128336; Zeit erfassen</li>
+            <li data-section="overview">&#128203; Übersicht</li>
+            <li data-section="customers">&#128101; Kunden</li>
+            <li data-section="settings">&#9881; Einstellungen</li>
+        </ul>
+    </nav>
+
+    <main class="content">
+
+        <!-- Zeit erfassen -->
+        <section id="section-time" class="section active">
+            <h1>Zeit erfassen</h1>
+            <div class="card">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Kunde *</label>
+                        <select id="entry-customer">
+                            <option value="">Bitte wählen...</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Stundensatz (€) *</label>
+                        <input type="number" id="entry-rate" step="0.01" min="0" placeholder="50.00">
+                    </div>
+                    <div class="form-group">
+                        <label>Start *</label>
+                        <input type="datetime-local" id="entry-start">
+                    </div>
+                    <div class="form-group">
+                        <label>Ende *</label>
+                        <input type="datetime-local" id="entry-end">
+                    </div>
+                    <div class="form-group full">
+                        <label>Beschreibung</label>
+                        <input type="text" id="entry-desc" placeholder="z.B. Projektbesprechung, Entwicklung...">
+                    </div>
+                    <div class="form-group full">
+                        <div id="entry-preview" class="preview-box hidden"></div>
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="saveEntry()">&#10003; Eintrag speichern</button>
+            </div>
+        </section>
+
+        <!-- Übersicht -->
+        <section id="section-overview" class="section">
+            <h1>Übersicht</h1>
+            <div class="card">
+                <div class="filter-bar">
+                    <div class="form-group">
+                        <label>Kunde</label>
+                        <select id="filter-customer">
+                            <option value="">Alle Kunden</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Von</label>
+                        <input type="date" id="filter-from">
+                    </div>
+                    <div class="form-group">
+                        <label>Bis</label>
+                        <input type="date" id="filter-to">
+                    </div>
+                    <div class="filter-actions">
+                        <button class="btn btn-secondary" onclick="loadOverview()">&#128269; Filtern</button>
+                        <button class="btn btn-success" onclick="exportInvoice()">&#128196; Rechnung PDF</button>
+                    </div>
+                </div>
+            </div>
+            <div class="card">
+                <div id="overview-summary"></div>
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Datum</th>
+                                <th>Kunde</th>
+                                <th>Beschreibung</th>
+                                <th>Start</th>
+                                <th>Ende</th>
+                                <th>Stunden</th>
+                                <th>Satz</th>
+                                <th>Betrag</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="overview-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Kunden -->
+        <section id="section-customers" class="section">
+            <h1>Kunden</h1>
+            <div class="card">
+                <button class="btn btn-primary" onclick="showCustomerModal()">+ Neuer Kunde</button>
+            </div>
+            <div class="card">
+                <div class="table-wrap">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Name</th>
+                                <th>Firma</th>
+                                <th>E-Mail</th>
+                                <th>Telefon</th>
+                                <th></th>
+                            </tr>
+                        </thead>
+                        <tbody id="customers-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+
+        <!-- Einstellungen -->
+        <section id="section-settings" class="section">
+            <h1>Einstellungen</h1>
+            <div class="card">
+                <h2>Meine Firma</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Firmenname / Name</label>
+                        <input type="text" id="s-company_name">
+                    </div>
+                    <div class="form-group">
+                        <label>E-Mail</label>
+                        <input type="email" id="s-company_email">
+                    </div>
+                    <div class="form-group">
+                        <label>Telefon</label>
+                        <input type="text" id="s-company_phone">
+                    </div>
+                    <div class="form-group">
+                        <label>IBAN</label>
+                        <input type="text" id="s-company_iban" placeholder="DE00 0000 0000 0000 0000 00">
+                    </div>
+                    <div class="form-group full">
+                        <label>Adresse (Straße, PLZ, Ort)</label>
+                        <textarea id="s-company_address" rows="3"></textarea>
+                    </div>
+                </div>
+                <h2>Abrechnung</h2>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label>Standard Stundensatz (€)</label>
+                        <input type="number" id="s-default_hourly_rate" step="0.01" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>MwSt-Satz (%)</label>
+                        <input type="number" id="s-tax_rate" step="1" min="0">
+                    </div>
+                    <div class="form-group">
+                        <label>Zahlungsziel (Tage)</label>
+                        <input type="number" id="s-payment_days" step="1" min="0">
+                    </div>
+                </div>
+                <button class="btn btn-primary" onclick="saveSettings()">&#10003; Einstellungen speichern</button>
+            </div>
+        </section>
+
+    </main>
+</div>
+
+<!-- Kunden Modal -->
+<div id="customer-modal" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h2 id="cm-title">Neuer Kunde</h2>
+            <button class="modal-close" onclick="closeCustomerModal()">&#10005;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Name *</label>
+                    <input type="text" id="cm-name" placeholder="Vor- und Nachname">
+                </div>
+                <div class="form-group">
+                    <label>Firma</label>
+                    <input type="text" id="cm-company" placeholder="Firmenname (optional)">
+                </div>
+                <div class="form-group">
+                    <label>E-Mail</label>
+                    <input type="email" id="cm-email">
+                </div>
+                <div class="form-group">
+                    <label>Telefon</label>
+                    <input type="text" id="cm-phone">
+                </div>
+                <div class="form-group full">
+                    <label>Adresse</label>
+                    <textarea id="cm-address" rows="3" placeholder="Straße&#10;PLZ Ort"></textarea>
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeCustomerModal()">Abbrechen</button>
+            <button class="btn btn-primary" onclick="saveCustomer()">Speichern</button>
+        </div>
+    </div>
+</div>
+
+<!-- Eintrag bearbeiten Modal -->
+<div id="entry-modal" class="modal-overlay hidden">
+    <div class="modal">
+        <div class="modal-header">
+            <h2>Eintrag bearbeiten</h2>
+            <button class="modal-close" onclick="closeEntryModal()">&#10005;</button>
+        </div>
+        <div class="modal-body">
+            <div class="form-grid">
+                <div class="form-group">
+                    <label>Kunde *</label>
+                    <select id="em-customer"></select>
+                </div>
+                <div class="form-group">
+                    <label>Stundensatz (€) *</label>
+                    <input type="number" id="em-rate" step="0.01" min="0">
+                </div>
+                <div class="form-group">
+                    <label>Start *</label>
+                    <input type="datetime-local" id="em-start">
+                </div>
+                <div class="form-group">
+                    <label>Ende *</label>
+                    <input type="datetime-local" id="em-end">
+                </div>
+                <div class="form-group full">
+                    <label>Beschreibung</label>
+                    <input type="text" id="em-desc">
+                </div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-secondary" onclick="closeEntryModal()">Abbrechen</button>
+            <button class="btn btn-primary" onclick="updateEntry()">Speichern</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast -->
+<div id="toast" class="toast hidden"></div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
